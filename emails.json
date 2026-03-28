@@ -1,0 +1,9 @@
+[
+  {
+    "id": "1",
+    "subject": "Welcome to OpenEnv",
+    "sender": "alice@example.com",
+    "body": "Hi team, excited to try out the email triage environment!",
+    "received_at": "2026-03-25T09:00:00Z"
+  }
+]
