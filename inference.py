@@ -39,12 +39,11 @@ Respond ONLY with valid JSON — no markdown, no extra text:
 }"""
 
 
-def run_episode() -> float:
+def run_episode(task_name: str, episode_num: int) -> float:
     obs = env.reset()
 
-    print(f"\n{'='*50}")
-    print(f"Subject : {obs.email.subject}")
-    print(f"Body    : {obs.email.body}")
+    # ── Required structured output: START block ───────────────────────────────
+    print(f"[START] task={task_name}", flush=True)
 
     user_msg = (
         f"Subject: {obs.email.subject}\n"
@@ -74,7 +73,7 @@ def run_episode() -> float:
         )
 
     except Exception as e:
-        print(f"API/parse error: {e} — using fallback")
+        print(f"[STEP] step=1 reward=0.0 info=api_error", flush=True)
         action = Action(
             category="feature",
             priority="medium",
@@ -86,37 +85,48 @@ def run_episode() -> float:
                 "We appreciate your patience and understanding."
             ),
         )
+        _, reward, _, info = env.step(action)
+        print(f"[END] task={task_name} score={reward.score:.4f} steps=1", flush=True)
+        return reward.score
 
     _, reward, _, info = env.step(action)
 
-    print(f"Category : {action.category}  |  Priority : {action.priority}")
-    print(f"Keywords : {action.extracted_entities.get('keywords', [])}")
-    print(f"Response : {action.response[:80]}...")
-    print(f"Score    : {reward.score:.2f}")
-    print(f"Feedback : {reward.feedback or 'Perfect!'}")
+    # ── Required structured output: STEP block ────────────────────────────────
+    print(
+        f"[STEP] step=1 reward={reward.score:.4f} "
+        f"category={action.category} priority={action.priority}",
+        flush=True,
+    )
+
+    # ── Required structured output: END block ─────────────────────────────────
+    print(f"[END] task={task_name} score={reward.score:.4f} steps=1", flush=True)
 
     return reward.score
 
 
 if __name__ == "__main__":
-    print("=== Email Triage — inference.py ===")
-    print(f"API_BASE_URL   : {API_BASE_URL}")
-    print(f"MODEL_NAME     : {MODEL_NAME}")
-    print(f"OPENAI_API_KEY : {'SET' if OPENAI_API_KEY else 'not set'}")
-    print(f"HF_TOKEN       : {'SET' if HF_TOKEN else 'not set'}")
-    print(f"Using key from : {'OPENAI_API_KEY' if OPENAI_API_KEY else 'HF_TOKEN'}")
+    print("=== Email Triage — inference.py ===", flush=True)
+    print(f"API_BASE_URL   : {API_BASE_URL}", flush=True)
+    print(f"MODEL_NAME     : {MODEL_NAME}", flush=True)
+    print(f"OPENAI_API_KEY : {'SET' if OPENAI_API_KEY else 'not set'}", flush=True)
+    print(f"HF_TOKEN       : {'SET' if HF_TOKEN else 'not set'}", flush=True)
+    print(f"Using key from : {'OPENAI_API_KEY' if OPENAI_API_KEY else 'HF_TOKEN'}", flush=True)
 
     if not API_KEY:
-        print("\nERROR: Set OPENAI_API_KEY or HF_TOKEN before running.")
+        print("\nERROR: Set OPENAI_API_KEY or HF_TOKEN before running.", flush=True)
         exit(1)
 
+    task_names = ["email_triage_easy", "email_triage_medium", "email_triage_hard"]
     scores = []
+
     for i in range(3):
-        print(f"\n--- Episode {i + 1} / 3 ---")
-        scores.append(run_episode())
+        task_name = task_names[i]
+        print(f"\n--- Episode {i + 1} / 3 ---", flush=True)
+        score = run_episode(task_name, i + 1)
+        scores.append(score)
 
     avg = sum(scores) / len(scores)
-    print(f"\n{'='*50}")
-    print(f"Scores  : {[round(s, 2) for s in scores]}")
-    print(f"Average : {avg:.2f}")
-    print(f"{'='*50}")
+    print(f"\n{'='*50}", flush=True)
+    print(f"Scores  : {[round(s, 2) for s in scores]}", flush=True)
+    print(f"Average : {avg:.2f}", flush=True)
+    print(f"{'='*50}", flush=True)
