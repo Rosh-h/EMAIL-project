@@ -185,11 +185,12 @@ def run_episode(task_name: str, benchmark: str = "email-triage") -> float:
     _, reward, done, info = env.step(action)
 
     # Clamp score strictly within (0, 1) — validator rejects 0.0 and 1.0
+    # Must also be safe after :.2f formatting (0.9999 rounds to 1.00 which fails!)
     clamped_score = reward.score
     if clamped_score <= 0.0:
-        clamped_score = 0.0001
+        clamped_score = 0.05
     if clamped_score >= 1.0:
-        clamped_score = 0.9999
+        clamped_score = 0.95
     step_rewards.append(clamped_score)
 
     action_str = f"triage(category={action.category},priority={action.priority})"
