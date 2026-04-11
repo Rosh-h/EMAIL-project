@@ -183,19 +183,26 @@ def run_episode(task_name: str, benchmark: str = "email-triage") -> float:
 
     # Step environment
     _, reward, done, info = env.step(action)
-    step_rewards.append(reward.score)
+
+    # Clamp score strictly within (0, 1) — validator rejects 0.0 and 1.0
+    clamped_score = reward.score
+    if clamped_score <= 0.0:
+        clamped_score = 0.0001
+    if clamped_score >= 1.0:
+        clamped_score = 0.9999
+    step_rewards.append(clamped_score)
 
     action_str = f"triage(category={action.category},priority={action.priority})"
     done_str = "true" if done else "false"
 
     # ── [STEP] ────────────────────────────────────────────────────────────────
     print(
-        f"[STEP] step=1 action={action_str} reward={reward.score:.2f} "
+        f"[STEP] step=1 action={action_str} reward={clamped_score:.2f} "
         f"done={done_str} error={last_error}",
         flush=True,
     )
 
-    success = reward.score >= 0.5
+    success = clamped_score >= 0.5
     rewards_str = ",".join(f"{r:.2f}" for r in step_rewards)
 
     # ── [END] ─────────────────────────────────────────────────────────────────
@@ -204,6 +211,7 @@ def run_episode(task_name: str, benchmark: str = "email-triage") -> float:
         f"steps={len(step_rewards)} rewards={rewards_str}",
         flush=True,
     )
+
 
     return reward.score
 
