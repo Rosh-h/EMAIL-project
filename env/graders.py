@@ -81,4 +81,11 @@ def grade_action(task, action) -> tuple:
     score += q_score
     feedback.extend(q_feedback)
 
-    return round(min(score, 1.0), 4), "; ".join(feedback) if feedback else None
+    # --- Clamp strictly within (0, 1) — validator requires 0 < score < 1 ---
+    score = round(min(score, 1.0), 4)
+    if score <= 0.0:
+        score = 0.0001
+    if score >= 1.0:
+        score = 0.9999
+
+    return score, "; ".join(feedback) if feedback else None
