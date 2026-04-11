@@ -81,11 +81,15 @@ def grade_action(task, action) -> tuple:
     score += q_score
     feedback.extend(q_feedback)
 
-    # --- Clamp strictly within (0, 1) — validator requires 0 < score < 1 ---
-    score = round(min(score, 1.0), 4)
+    # --- Clamp strictly within (0, 1) ---
+    # IMPORTANT: must use values that are ALSO safe after :.2f formatting
+    # 0.9999 formats to "1.00" which parses back to 1.0 and FAILS validation
+    # 0.0001 formats to "0.00" which parses back to 0.0 and FAILS validation
+    # So we use 0.95 and 0.05 which format safely to "0.95" and "0.05"
+    score = round(score, 4)
     if score <= 0.0:
-        score = 0.0001
-    if score >= 1.0:
-        score = 0.9999
+        score = 0.05
+    elif score >= 1.0:
+        score = 0.95
 
     return score, "; ".join(feedback) if feedback else None
